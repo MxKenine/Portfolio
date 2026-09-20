@@ -38,7 +38,7 @@ export default function Contact() {
   return (
     <section
       data-theme="light"
-      className=" min-h-full bg-white py-20 px-6 md:px-12"
+      className=" min-h-full flex items-center justify-center bg-white py-20 px-6 md:px-12"
     >
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-16">
         <div>

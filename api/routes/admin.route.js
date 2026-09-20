@@ -21,12 +21,7 @@ router.get("/admin", verifyToken, verifyRole("admin"), async (req, res) => {
 });
 
 // PATCH /admin/profil, met à jour les infos de l'admin connecté (+ avatar optionnel)
-router.patch(
-  "/admin/profil",
-  verifyToken,
-  verifyRole("admin"),
-  upload.single("avatar"),
-  async (req, res) => {
+router.patch("/admin/profil",verifyToken,verifyRole("admin"),upload.single("avatar"),async (req, res) => {
     try {
       const { firstname, lastname, email, phone, where, age } = req.body;
       const updateData = { firstname, lastname, email, phone, where, age };
