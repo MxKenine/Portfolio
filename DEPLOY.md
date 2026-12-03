@@ -1,6 +1,6 @@
 # Documentation de déploiement — Portfolio
 
-Ce document décrit comment mettre le Portfolio en production sur un **VPS (OVH, Ubuntu 24.04)**, le vérifier,
+Ce document décrit comment mettre le Portfolio en production sur un **VPS (OVH, Ubuntu 24.04 ou 26.04)**, le vérifier,
 le sauvegarder et revenir en arrière. Une alternative sans serveur, **Render**, est décrite en fin de document.
 
 ## 1. Architecture de production
@@ -89,7 +89,7 @@ L'API refuse de démarrer si une variable obligatoire manque.
 
 ### 4.1 Prérequis
 
-- Un VPS OVH sous **Ubuntu 24.04 LTS**, accessible en SSH avec une clé (utilisateur `ubuntu` par défaut chez OVH).
+- Un VPS OVH sous **Ubuntu 24.04 ou 26.04 LTS**, accessible en SSH avec une clé (utilisateur `ubuntu` par défaut chez OVH).
 - Un nom de domaine. Dans sa zone DNS (OVH › Web Cloud › Domaines › Zone DNS), créer un enregistrement
   **A** `portfolio` → adresse IP du VPS (et **AAAA** si le VPS a une IPv6). Vérifier la propagation :
   `dig +short portfolio.mon-domaine.fr` doit renvoyer l'IP du VPS.

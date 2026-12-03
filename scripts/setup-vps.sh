@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# Installation initiale d'un VPS Ubuntu (24.04 LTS) pour le Portfolio.
+# Installation initiale d'un VPS Ubuntu (24.04 ou 26.04 LTS) pour le Portfolio.
 # À lancer UNE SEULE FOIS, en root, après avoir cloné le dépôt :
 #
 #   sudo git clone https://github.com/MxKenine/Portfolio.git /opt/portfolio
@@ -43,11 +43,17 @@ apt-get upgrade -yq
 apt-get install -yq curl git ca-certificates gnupg nginx postgresql ufw fail2ban \
   certbot python3-certbot-nginx unattended-upgrades openssl sudo
 
-if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
-  log "Installation de Node.js 22 (dépôt officiel NodeSource)"
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  apt-get install -yq nodejs
+node_major() { command -v node >/dev/null && node -p 'process.versions.node.split(".")[0]' || echo 0; }
+if [ "$(node_major)" -lt 22 ]; then
+  log "Installation de Node.js 22"
+  # 1er choix : dépôt officiel NodeSource (node + npm récent)
+  # Repli : paquets Ubuntu (26.04 fournit Node 22, npm en paquet séparé)
+  if ! { curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -yq nodejs; }; then
+    echo "  NodeSource indisponible : installation depuis les dépôts Ubuntu"
+    apt-get install -yq nodejs npm
+  fi
 fi
+[ "$(node_major)" -ge 22 ] || fail "Node.js 22 ou plus requis (installé : $(node -v 2>/dev/null || echo aucun))"
 command -v pm2 >/dev/null || npm install -g pm2
 ok "Node $(node -v), npm $(npm -v), PM2 $(pm2 -v 2>/dev/null | tail -1)"
 
