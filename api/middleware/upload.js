@@ -23,3 +23,20 @@ export const upload = multer({
     fileSize: 2 * 1024 * 1024,
   },
 });
+
+// Supprime une image Cloudinary à partir de son URL sécurisée
+// ex : https://res.cloudinary.com/<cloud>/image/upload/v123/portfolio/abc.jpg → public_id "portfolio/abc"
+export function getPublicId(url) {
+  const match = /\/upload\/(?:v\d+\/)?(.+)\.[a-z0-9]+$/i.exec(url || "");
+  return match ? match[1] : null;
+}
+
+export async function deleteImage(url) {
+  const publicId = getPublicId(url);
+  if (!publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId);
+  } catch (err) {
+    console.error("Erreur suppression image Cloudinary :", err.message);
+  }
+}

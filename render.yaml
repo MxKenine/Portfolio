@@ -1,0 +1,72 @@
+# Infrastructure Render décrite en code (Blueprint).
+# Render > New > Blueprint > choisir ce dépôt : la base, l'API et le front
+# sont créés avec cette configuration. Doc : https://render.com/docs/blueprint-spec
+
+databases:
+  - name: portfolio-db
+    plan: free            # gratuit : expire 30 jours après sa création (voir DEPLOY.md)
+    databaseName: portfolio
+    user: portfolio
+
+services:
+  # ---------- API Express ----------
+  - type: web
+    name: portfolio-api
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci && npm run test:unit
+    # Le plan gratuit n'a pas de preDeployCommand : la migration (idempotente) est lancée au démarrage
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass   # déploie seulement si la CI GitHub est verte
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: portfolio-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false"            # connexion interne Render
+      - key: JWT_SECRET
+        generateValue: true       # Render génère une valeur aléatoire
+      - key: FRONT_URL            # ex : https://portfolio-client.onrender.com (sans / final)
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GUSER
+        sync: false
+      - key: GPASS
+        sync: false
+
+  # ---------- Front React (site statique) ----------
+  - type: web
+    name: portfolio-client
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: VITE_BACK_URL        # ex : https://portfolio-api.onrender.com/ (avec / final)
+        sync: false
+    routes:
+      # Single Page Application : toutes les URL sont servies par index.html,
+      # react-router-dom affiche ensuite la bonne page
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

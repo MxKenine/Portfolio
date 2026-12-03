@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema(
   {
     email: {
       type: String,
-      require: true,
+      required: true,
       unique: true,
       lowercase: true,
       trim: true,
@@ -12,12 +12,11 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minLenght: 8,
       trim: true,
     },
+    // Token de validation par email, supprimé une fois le compte activé
     token: {
       type: String,
-      required: true,
       trim: true,
     },
     role: {

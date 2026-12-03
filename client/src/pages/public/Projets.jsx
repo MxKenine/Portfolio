@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { trackView } from "../../utils/trackView";
 
 export default function Projets() {
   const [projets, setProjets] = useState([]);
@@ -18,6 +19,7 @@ export default function Projets() {
 
   useEffect(() => {
     getData();
+    trackView("projets");
   }, []);
 
   if (error) {

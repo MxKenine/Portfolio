@@ -7,7 +7,7 @@ import { verifyToken, verifyRole } from "../middleware/verifyToken.js";
 const router = express.Router();
 
 // GET /cv/me, renvoie le CV de l'admin connecté
-router.get("/cv/me", verifyToken, verifyRole("admin"), async (req, res) => {
+router.get("/cv/me", verifyToken, verifyRole(["admin"]), async (req, res) => {
   try {
     const cv = await CV.findOne({ user: req.user.id });
     if (!cv) return res.status(404).json({ message: "CV introuvable" });
@@ -18,7 +18,7 @@ router.get("/cv/me", verifyToken, verifyRole("admin"), async (req, res) => {
 });
 
 // PATCH /cv/me, crée ou met à jour le CV de l'admin connecté
-router.patch("/cv/me", verifyToken, verifyRole("admin"), async (req, res) => {
+router.patch("/cv/me", verifyToken, verifyRole(["admin"]), async (req, res) => {
   try {
     const cv = await CV.findOneAndUpdate(
       { user: req.user.id },

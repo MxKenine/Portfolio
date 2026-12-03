@@ -1,15 +1,35 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { trackView } from "../../utils/trackView";
 import { Mail, MapPin, Send } from "lucide-react";
 
 export default function Contact() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    subject: "",
+    subjectId: "",
     message: "",
   });
+  const [subjects, setSubjects] = useState([]);
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState(null);
+  const [errors, setErrors] = useState([]);
+
+  // Les sujets viennent de la table "subject" (PostgreSQL)
+  async function getSubjects() {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACK_URL}contact/subjects`);
+      if (!response.ok) throw new Error("Erreur de chargement des sujets");
+      const data = await response.json();
+      setSubjects(data.subjects);
+    } catch (err) {
+      console.log(err);
+    }
+  }
+
+  useEffect(() => {
+    getSubjects();
+    trackView("contact");
+  }, []);
 
   function handleChange(e) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -19,15 +39,21 @@ export default function Contact() {
     e.preventDefault();
     setSending(true);
     setStatus(null);
+    setErrors([]);
     try {
       const response = await fetch(`${import.meta.env.VITE_BACK_URL}contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-      if (!response.ok) throw new Error("Échec de l'envoi");
+      if (!response.ok) {
+        // 400 : l'API renvoie la liste des champs invalides
+        const data = await response.json().catch(() => ({}));
+        setErrors(data.errors ?? []);
+        throw new Error("Échec de l'envoi");
+      }
       setStatus("success");
-      setFormData({ name: "", email: "", subject: "", message: "" });
+      setFormData({ name: "", email: "", subjectId: "", message: "" });
     } catch (err) {
       setStatus("error");
     } finally {
@@ -114,15 +140,22 @@ export default function Contact() {
             <label className="label pb-1">
               <span className="label-text text-gray-600">Sujet</span>
             </label>
-            <input
-              type="text"
-              name="subject"
-              value={formData.subject}
+            <select
+              name="subjectId"
+              value={formData.subjectId}
               onChange={handleChange}
-              placeholder="Demande de projet"
               required
-              className="input input-bordered w-full bg-white"
-            />
+              className="select select-bordered w-full bg-white"
+            >
+              <option value="" disabled>
+                Choisissez un sujet
+              </option>
+              {subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="form-control">
@@ -135,6 +168,8 @@ export default function Contact() {
               onChange={handleChange}
               placeholder="Écrivez votre message ici..."
               required
+              minLength={10}
+              maxLength={5000}
               rows={5}
               className="textarea textarea-bordered w-full bg-white resize-none"
             />
@@ -160,6 +195,13 @@ export default function Contact() {
             <p className="text-red-500 text-sm text-center">
               Une erreur est survenue, réessayez.
             </p>
+          )}
+          {errors.length > 0 && (
+            <ul className="text-red-500 text-sm list-disc pl-5">
+              {errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
           )}
         </form>
       </div>

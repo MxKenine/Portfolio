@@ -31,7 +31,7 @@ router.get("/projets/:id", async (req, res) => {
 router.post(
   "/projets",
   verifyToken,
-  verifyRole("admin"),
+  verifyRole(["admin"]),
   upload.single("image"),
   async (req, res) => {
     try {
@@ -68,7 +68,7 @@ router.post(
 );
 
 // PUT /projets/:id  modifier un projet (admin uniquement)
-router.put("/projets/:id", verifyToken, verifyRole("admin"), upload.single("image"), async (req, res) => {
+router.put("/projets/:id", verifyToken, verifyRole(["admin"]), upload.single("image"), async (req, res) => {
     try {
       const { title, description, link } = req.body;
       const tags = req.body.tags
@@ -95,7 +95,7 @@ router.put("/projets/:id", verifyToken, verifyRole("admin"), upload.single("imag
 );
 
 // DELETE /projets/:id  supprimer un projet (admin uniquement)
-router.delete("/projets/:id", verifyToken, verifyRole("admin"), async (req, res) => {
+router.delete("/projets/:id", verifyToken, verifyRole(["admin"]), async (req, res) => {
   try {
     const projet = await Projet.findByIdAndDelete(req.params.id);
     if (!projet) return res.status(404).json({ message: "Projet introuvable" });

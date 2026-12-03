@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { trackView } from "../../utils/trackView";
 
 export default function ProjetDetail() {
   const { projetId } = useParams();
@@ -20,6 +21,7 @@ export default function ProjetDetail() {
 
   useEffect(() => {
     getData();
+    trackView("projet", projetId);
   }, [projetId]);
 
   if (error) {

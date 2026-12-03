@@ -23,11 +23,11 @@ export default function Login() {
         body: JSON.stringify({ email, password }),
         credentials: "include",
       });
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error("Identifiants incorrects");
+        // On affiche le message précis de l'API (compte non validé, identifiants...)
+        throw new Error(data.message || "Identifiants incorrects");
       }
-      const data = await response.json();
-      console.log(data);
       if (data.role === "admin") {
         navigate("/admin");
       } else {

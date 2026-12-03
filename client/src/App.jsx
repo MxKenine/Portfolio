@@ -15,6 +15,7 @@ import ProjetDetail from "./pages/public/ProjetDetail";
 import Admin from "./pages/admin/Admin";
 import ProfilAdmin from "./pages/admin/ProfilAdmin";
 import ExperiencesAdmin from "./pages/admin/ExperiencesAdmin";
+import MessagesAdmin from "./pages/admin/MessagesAdmin";
 import Editprojet from "./components/admin/Editprojet";
 import EditCompetences from "./components/admin/EditCompetences";
 import EditLangues from "./components/admin/EditLangues";
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="/admin/competences" element={<EditCompetences />} />
             <Route path="/admin/langues" element={<EditLangues />} />
             <Route path="/admin/experiences" element={<EditExperiences />} />
+            <Route path="/admin/messages" element={<MessagesAdmin />} />
           </Route>
         </Routes>
       </BrowserRouter>

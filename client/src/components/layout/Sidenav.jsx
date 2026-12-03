@@ -6,6 +6,7 @@ import {
   Briefcase,
   Languages,
   Code2,
+  Mail,
 } from "lucide-react";
 
 const navItems = [
@@ -15,6 +16,7 @@ const navItems = [
   { to: "/admin/projets", label: "Projets", icon: Package },
   { to: "/admin/competences", label: "Compétences", icon: Code2 },
   { to: "/admin/langues", label: "Langues", icon: Languages },
+  { to: "/admin/messages", label: "Messages", icon: Mail },
 ];
 
 export default function AdminSideNav() {
