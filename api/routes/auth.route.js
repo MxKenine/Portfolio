@@ -10,6 +10,10 @@ import { upload } from "../middleware/upload.js";
 
 const router = express.Router();
 
+// Durée de session unique pour le JWT et le cookie (6 h)
+const SESSION_DURATION_MS = 6 * 60 * 60 * 1000;
+const COOKIE_OPTIONS = { httpOnly: true, secure: true, sameSite: "none" };
+
 // POST /register, crée un nouvel utilisateur (avec avatar optionnel)
 router.post("/register", upload.single("avatar"), async (req, res) => {
   try {
@@ -68,6 +72,11 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ message: "Email ou mot de passe incorrect" });
     }
 
+    // Un compte non validé par email ne peut pas se connecter
+    if (!user.isActive) {
+      return res.status(403).json({ message: "Veuillez valider votre compte via le lien reçu par email" });
+    }
+
     const userPayload = {
       id: user._id,
       username: user.username,
@@ -81,15 +90,10 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "6h" },
+      { expiresIn: SESSION_DURATION_MS / 1000 },
     );
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      maxAge: 3600000,
-    });
+    res.cookie("token", token, { ...COOKIE_OPTIONS, maxAge: SESSION_DURATION_MS });
 
     res.status(200).json({
       message: "Connexion réussie",
@@ -117,12 +121,8 @@ router.post("/login-cookie", verifyToken, async (req, res) => {
 
 // POST /logout, déconnecte l'utilisateur en supprimant le cookie de session
 router.post("/logout", (req, res) => {
-  res.cookie("token", "", {
-    httpOnly: true,
-    expires: new Date(0),
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-  });
+  // Mêmes options qu'à la création, sinon le navigateur ne supprime pas le cookie
+  res.clearCookie("token", COOKIE_OPTIONS);
   return res.status(200).json({ message: "Disconnected" });
 });
 
@@ -135,6 +135,7 @@ router.get("/verify-email", async (req, res) => {
       return res.status(400).json({ message: "Bad request !" });
     }
     user.isActive = true;
+    user.token = undefined; // le lien de validation ne peut servir qu'une fois
     await user.save();
     return res.json({ message: "Votre compte est activé" });
   } catch (err) {
