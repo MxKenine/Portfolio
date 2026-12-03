@@ -4,8 +4,10 @@
 # (Sur Render, le déploiement est automatique : voir render.yaml et DEPLOY.md.)
 #
 # Usage   : ./scripts/deploy.sh [branche]        (par défaut : main)
-# Prérequis sur le serveur : git, Node.js 22, npm, pm2, nginx,
-#   le dépôt cloné dans APP_DIR, api/.env et client/.env remplis.
+#           FORCE=1 ./scripts/deploy.sh main      (premier déploiement)
+# Prérequis : serveur préparé par scripts/setup-vps.sh (Node.js 22, PM2, Nginx,
+#   PostgreSQL), dépôt cloné dans APP_DIR, api/.env et client/.env remplis.
+# Lancé à la main, ou automatiquement par GitHub Actions (.github/workflows/deploy.yml).
 #
 # Étapes : vérifications → sauvegarde du commit actuel → récupération du code
 #          → installation → tests → build du front → migration SQL
@@ -63,6 +65,7 @@ build_and_start() {
 
   log "Redémarrage de l'API (PM2)"
   pm2 startOrReload deploy/ecosystem.config.cjs --update-env
+  pm2 save >/dev/null   # liste des process relancée au redémarrage du serveur
 }
 
 health_check() {
@@ -95,7 +98,10 @@ git checkout --quiet "$BRANCH"
 git pull --quiet --ff-only origin "$BRANCH"
 NEW_COMMIT=$(git rev-parse HEAD)
 
-if [ "$NEW_COMMIT" = "$PREVIOUS_COMMIT" ]; then
+# Rien à faire si le code n'a pas changé et que l'API tourne déjà
+# (FORCE=1 force le déploiement, utile pour le tout premier)
+if [ "$NEW_COMMIT" = "$PREVIOUS_COMMIT" ] && [ "${FORCE:-0}" != "1" ] \
+   && pm2 describe "$PM2_APP" >/dev/null 2>&1; then
   ok "Déjà à jour (${NEW_COMMIT:0:7}), rien à déployer"
   exit 0
 fi

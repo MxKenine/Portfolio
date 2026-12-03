@@ -1,0 +1,51 @@
+# Déploiement continu sur le VPS : lancé quand la CI est verte sur main.
+# GitHub se connecte en SSH avec une clé dédiée, que le serveur limite
+# au seul lancement de scripts/deploy.sh (voir DEPLOY.md, section 3.4).
+#
+# Configuration (GitHub > Settings > Secrets and variables > Actions) :
+#   Secrets   : VPS_HOST, VPS_SSH_KEY (clé privée), VPS_KNOWN_HOSTS (ssh-keyscan du VPS)
+#   Variables : DEPLOY_TARGET=vps, DOMAIN=portfolio.mon-domaine.fr
+# Tant que DEPLOY_TARGET ne vaut pas "vps", ce workflow ne fait rien.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # bouton « Run workflow » pour redéployer à la main
+
+concurrency:
+  group: production   # jamais deux déploiements en même temps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déployer sur le VPS
+    if: >-
+      vars.DEPLOY_TARGET == 'vps' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.DOMAIN }}
+    steps:
+      - name: Préparer la clé SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Empreinte du serveur connue d'avance : protège d'une attaque "man in the middle"
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Lancer deploy.sh sur le serveur
+        run: ssh -i ~/.ssh/deploy_key deploy@${{ secrets.VPS_HOST }}
+
+      - name: Vérifier la mise en ligne
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors \
+            "https://${{ vars.DOMAIN }}/api/health"
