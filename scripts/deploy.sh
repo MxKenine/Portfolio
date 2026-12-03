@@ -12,7 +12,7 @@
 #          → redémarrage de l'API → vérification /health
 #          En cas d'échec après la mise à jour : retour automatique au commit précédent.
 # =====================================================================
-set -euo pipefail   # arrêt à la première erreur, variable non définie = erreur
+set -Eeuo pipefail  # arrêt à la première erreur (-E : le trap ERR vaut aussi dans les fonctions)
 
 BRANCH="${1:-main}"
 APP_DIR="${APP_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -27,7 +27,7 @@ fail() { echo -e "\033[1;31m✘ $*\033[0m" >&2; exit 1; }
 
 # ---------- 1. Vérifications préalables ----------
 log "Vérification des outils"
-for cmd in git node npm pm2; do
+for cmd in git node npm pm2 curl; do
   command -v "$cmd" >/dev/null || fail "Commande manquante : $cmd"
 done
 NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
@@ -55,7 +55,8 @@ build_and_start() {
   log "Build du front"
   (cd client && npm ci && npm run build)
   mkdir -p "$WEB_ROOT"
-  rsync -a --delete client/dist/ "$WEB_ROOT/"
+  rm -rf "${WEB_ROOT:?}"/*
+  cp -r client/dist/. "$WEB_ROOT/"
 
   log "Migration de la base PostgreSQL"
   (cd api && npm run db:migrate)
@@ -78,6 +79,7 @@ health_check() {
 }
 
 rollback() {
+  trap - ERR   # évite une boucle si le retour arrière échoue lui aussi
   echo -e "\033[1;31m✘ Échec du déploiement : retour à ${PREVIOUS_COMMIT:0:7}\033[0m" >&2
   git checkout --quiet "$PREVIOUS_COMMIT"
   build_and_start

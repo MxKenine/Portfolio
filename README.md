@@ -1,6 +1,6 @@
 # Portfolio — Quentin DUPREY
 
-Site portfolio professionnel et dynamique, développé avec la stack MERN dans le cadre de la préparation du titre professionnel Développeur Web et Web Mobile (Fabrique Numérique Paloise).
+Site portfolio professionnel et dynamique, développé avec la stack MERN complétée par PostgreSQL dans le cadre de la préparation du titre professionnel Développeur Web et Web Mobile (Fabrique Numérique Paloise).
 
 Le site comprend une partie publique (présentation, projets, compétences/CV) et une partie administration protégée permettant de gérer dynamiquement le contenu du site.
 
@@ -8,7 +8,8 @@ Le site comprend une partie publique (présentation, projets, compétences/CV) e
 
 - **Frontend** : React (Vite), react-router-dom, Tailwind CSS, Daisyui, lucide-react
 - **Backend** : Node.js, Express, Mongoose
-- **Base de données** : MongoDB (MongoDB Atlas)
+- **Bases de données** : MongoDB Atlas (profil, CV, projets) et PostgreSQL (messagerie de contact, statistiques)
+- **Tests** : Vitest, Supertest
 - **Authentification** : JWT, bcrypt
 - **Stockage des images** : Cloudinary (via multer-storage-cloudinary)
 - **Envoi d'emails** : Nodemailer
@@ -25,11 +26,22 @@ Projet-Portfolio/
 │   │   ├── pages/
 │   │   └── ...
 │   └── .env
-└── api/             # API Express
-    ├── models/      # Schémas Mongoose (User, CV, Projet)
-    ├── routes/
-    ├── middlewares/ # verifyToken, upload (Multer/Cloudinary)
-    └── .env
+├── api/                 # API Express
+│   ├── app.js           # point d'entrée : assemble les objets et démarre le serveur
+│   ├── createApp.js     # construction de l'application Express (testable)
+│   ├── models/          # schémas Mongoose (User, CV, Projet)
+│   ├── db/              # classe Database (PostgreSQL) et script de migration
+│   ├── sql/             # schema.sql, seed.sql, requetes.sql (commentées)
+│   ├── repositories/    # accès aux données SQL (une méthode = une requête)
+│   ├── services/        # règles métier (AuthService, MessageService, StatsService)
+│   ├── errors/          # hiérarchie d'erreurs (AppError et sous-classes)
+│   ├── routes/
+│   ├── middleware/      # verifyToken, upload (Multer/Cloudinary), errorHandler
+│   └── tests/           # unit/ et integration/
+├── scripts/             # deploy.sh, verifier-deploiement.sh
+├── deploy/              # configuration Nginx et PM2 (VPS)
+├── render.yaml          # infrastructure Render en code
+└── docker-compose.yml   # PostgreSQL local
 ```
 
 ## Prérequis
@@ -38,6 +50,7 @@ Projet-Portfolio/
 - Un compte [MongoDB Atlas](https://www.mongodb.com/atlas) et un cluster configuré
 - Un compte [Cloudinary](https://cloudinary.com/) pour le stockage des images
 - Un compte email applicatif pour l'envoi via Nodemailer (ex. Gmail avec mot de passe d'application)
+- Docker (pour la base PostgreSQL locale)
 
 ## Installation en local
 
@@ -59,15 +72,22 @@ Projet-Portfolio/
    npm install
    ```
 
-4. Créer les fichiers `.env` (voir section ci-dessous) dans `client/` et `api/`.
+4. Créer les fichiers `.env` dans `client/` et `api/` (modèle : `api/.env.example`).
 
-5. Lancer le backend :
+5. Démarrer PostgreSQL et créer les tables (avec des données de démonstration) :
+   ```bash
+   docker compose up -d
+   cd api
+   npm run db:seed
+   ```
+
+6. Lancer le backend :
    ```bash
    cd api
    npm run dev
    ```
 
-6. Lancer le frontend (dans un autre terminal) :
+7. Lancer le frontend (dans un autre terminal) :
    ```bash
    cd client
    npm run dev
@@ -81,22 +101,38 @@ Le site est alors accessible sur `http://localhost:5173` (ou le port indiqué pa
 
 ```
 PORT=3000
-MONGODB_URI=<uri-de-connexion-mongodb-atlas>
+FRONT_URL=http://localhost:5173
+MONGO_URI=<uri-de-connexion-mongodb-atlas>
+DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio
+DATABASE_SSL=false
 JWT_SECRET=<clé-secrète-jwt>
 CLOUDINARY_CLOUD_NAME=<cloud-name>
 CLOUDINARY_API_KEY=<api-key>
 CLOUDINARY_API_SECRET=<api-secret>
-EMAIL_USER=<adresse-email-expéditrice>
-EMAIL_PASS=<mot-de-passe-application>
+GUSER=<adresse-gmail-expéditrice>
+GPASS=<mot-de-passe-application>
 ```
 
 ### `client/.env`
 
 ```
-VITE_BACK_URL=http://localhost:3000
+VITE_BACK_URL=http://localhost:3000/
 ```
 
+Le détail de chaque variable est dans [DEPLOY.md](DEPLOY.md).
+
 ⚠️ Ces fichiers `.env` ne doivent jamais être commités sur Git (ils sont inclus dans `.gitignore`).
+
+## Tests
+
+```bash
+cd api
+npm run test:unit                 # tests unitaires (sans base de données)
+TEST_DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio npm test   # + tests SQL
+npm run test:coverage             # rapport de couverture
+```
+
+⚠️ Les tests SQL vident les tables de la base indiquée : ne jamais utiliser l'URL de production.
 
 ## Fonctionnalités
 
@@ -106,20 +142,24 @@ VITE_BACK_URL=http://localhost:3000
   - Gestion du profil et du CV (expériences, compétences, langues)
   - Gestion des projets (création, modification, suppression)
   - Upload d'images via Cloudinary
+  - Messagerie : lecture, réponse, suppression des messages reçus via le formulaire de contact
+  - Tableau de bord : pages vues par page et par jour, messages sans réponse
 - Sécurité : mots de passe hachés (bcrypt), authentification par JWT, contrôle du rôle sur les routes sensibles
 
 ## Déploiement
 
-Le projet est déployé sur [Render.com](https://render.com) :
+Le projet est déployé sur [Render.com](https://render.com), décrit en code dans `render.yaml` :
+- une base **PostgreSQL**
 - un **Web Service** pour l'API
 - un **Static Site** pour le frontend
 
-Chaque mise à jour du dépôt GitHub déclenche automatiquement un redéploiement.
+Chaque fusion dans `main` lance la CI GitHub ; si elle est verte, Render redéploie automatiquement.
+Procédure complète, vérifications et retour arrière : **[DEPLOY.md](DEPLOY.md)**.
 
 ## Guide d'utilisation de l'espace administrateur
 
 1. Se rendre sur `/login` et se connecter avec un compte disposant du rôle `admin`
-2. Depuis la sidenavbar de l'administration, accéder à la section souhaitée (Profil / CV / Projets)
+2. Depuis la sidenavbar de l'administration, accéder à la section souhaitée (Profil / CV / Projets / Messages)
 3. Modifier les champs pré-remplis puis valider le formulaire pour enregistrer les changements
 4. Pour ajouter un projet : renseigner le titre, la description, les tags, le lien, et téléverser une image (stockée automatiquement sur Cloudinary)
 5. Pour supprimer un élément : utiliser le bouton de suppression associé, avec confirmation
