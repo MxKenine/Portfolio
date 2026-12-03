@@ -13,7 +13,7 @@ Le site comprend une partie publique (présentation, projets, compétences/CV) e
 - **Authentification** : JWT, bcrypt
 - **Stockage des images** : Cloudinary (via multer-storage-cloudinary)
 - **Envoi d'emails** : Nodemailer
-- **Déploiement** : Render.com (Web Service pour l'API, Static Site pour le frontend)
+- **Déploiement** : VPS OVH (Ubuntu, Nginx, PM2, Let's Encrypt), CI/CD GitHub Actions
 
 ## Structure du projet
 
@@ -38,7 +38,7 @@ Projet-Portfolio/
 │   ├── routes/
 │   ├── middleware/      # verifyToken, upload (Multer/Cloudinary), errorHandler
 │   └── tests/           # unit/ et integration/
-├── scripts/             # deploy.sh, verifier-deploiement.sh
+├── scripts/             # setup-vps.sh, deploy.sh, verifier-deploiement.sh, backup-db.sh
 ├── deploy/              # configuration Nginx et PM2 (VPS)
 ├── render.yaml          # infrastructure Render en code
 └── docker-compose.yml   # PostgreSQL local
@@ -148,13 +148,16 @@ npm run test:coverage             # rapport de couverture
 
 ## Déploiement
 
-Le projet est déployé sur [Render.com](https://render.com), décrit en code dans `render.yaml` :
-- une base **PostgreSQL**
-- un **Web Service** pour l'API
-- un **Static Site** pour le frontend
+Le projet est déployé sur un **VPS OVH (Ubuntu 24.04)** : Nginx (HTTPS Let's Encrypt) sert le front et redirige
+`/api/` vers l'API Express lancée par PM2 ; PostgreSQL tourne sur le serveur, MongoDB reste sur Atlas.
 
-Chaque fusion dans `main` lance la CI GitHub ; si elle est verte, Render redéploie automatiquement.
-Procédure complète, vérifications et retour arrière : **[DEPLOY.md](DEPLOY.md)**.
+- `scripts/setup-vps.sh` : installation du serveur, une seule fois
+- `scripts/deploy.sh` : déploiement avec tests, migration, contrôle de santé et retour arrière automatique
+- `.github/workflows/deploy.yml` : déploiement automatique quand la CI est verte sur `main`
+- `scripts/backup-db.sh` : sauvegarde quotidienne de PostgreSQL
+- `render.yaml` : alternative sur Render
+
+Procédure complète, vérifications, retour arrière et dépannage : **[DEPLOY.md](DEPLOY.md)**.
 
 ## Guide d'utilisation de l'espace administrateur
 
