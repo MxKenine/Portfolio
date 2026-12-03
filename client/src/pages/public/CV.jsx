@@ -7,6 +7,7 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
+import { trackView } from "../../utils/trackView";
 
 export default function CV() {
   const [cv, setCv] = useState(null);
@@ -28,6 +29,7 @@ export default function CV() {
 
   useEffect(() => {
     getData();
+    trackView("cv");
   }, []);
 
   async function revealContact() {

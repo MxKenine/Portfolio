@@ -1,7 +1,13 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { trackView } from "../../utils/trackView";
 import defaultAvatar from "../../assets/default-avatar.jpeg"; 
 
 export default function HomeHero() {
+  useEffect(() => {
+    trackView("home");
+  }, []);
+
   return (
     <main className="flex min-h-full bg-white">
       <div className="flex justify-center mx-auto px-6 py-12 md:py-32">
