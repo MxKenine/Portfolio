@@ -209,6 +209,13 @@ Bonne pratique : copier régulièrement ces fichiers hors du VPS (une sauvegarde
 - Système : les correctifs de sécurité s'installent seuls (`unattended-upgrades`).
 - Dépendances npm : `npm audit` dans `api/` et `client/`, mise à jour dans une branche, CI, puis fusion.
 
+Dernier audit : **07/12/2026**. 17 vulnérabilités signalées (7 dans l'API, 10 dans le client), toutes corrigées
+sauf une, dont le risque est accepté :
+
+| Paquet | Gravité | Décision |
+|---|---|---|
+| `cloudinary` < 2.7 | élevée | **Risque accepté.** La faille permet d'injecter des arguments via un paramètre contenant `&`. Ici, les paramètres envoyés à Cloudinary sont fixés dans le code (dossier, formats, taille), aucun ne vient de l'utilisateur. La correction exige cloudinary 2.x, incompatible avec `multer-storage-cloudinary` (qui demande cloudinary 1.x). À revoir quand cette bibliothèque sera mise à jour, ou en la remplaçant par un envoi direct avec le SDK cloudinary 2.x. |
+
 ## 8. Alternative : Render (sans serveur à gérer)
 
 `render.yaml` décrit la même application pour Render (base PostgreSQL, API, site statique) :
