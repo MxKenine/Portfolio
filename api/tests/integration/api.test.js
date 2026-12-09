@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import createApp from "../../createApp.js";
 import MessageService from "../../services/MessageService.js";
 import { ForbiddenError, UnauthorizedError } from "../../errors/AppError.js";
+import User from "../../models/user.model.js";
 
 // Tests d'intégration HTTP : la vraie application Express (routes, middlewares,
 // gestion d'erreurs) avec de faux services, sans base de données.
@@ -85,6 +86,26 @@ describe("API HTTP", () => {
       const res = await request(app).get("/admin/messages").set("Cookie", cookieFor("admin"));
       expect(res.status).toBe(200);
       expect(res.body.messages).toHaveLength(1);
+    });
+  });
+
+  describe("GET /admin/profil (page « Mon profil »)", () => {
+    it("200 avec le profil de l'admin connecté", async () => {
+      const select = vi.fn().mockResolvedValue({ email: "admin@example.com", firstname: "Quentin" });
+      const findById = vi.spyOn(User, "findById").mockReturnValue({ select });
+
+      const res = await request(app).get("/admin/profil").set("Cookie", cookieFor("admin"));
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.email).toBe("admin@example.com");
+      expect(findById).toHaveBeenCalledWith("665f1c2a9b1e8a0012345678");
+      expect(select).toHaveBeenCalledWith("-password");
+      findById.mockRestore();
+    });
+
+    it("403 avec un compte user", async () => {
+      const res = await request(app).get("/admin/profil").set("Cookie", cookieFor("user"));
+      expect(res.status).toBe(403);
     });
   });
 

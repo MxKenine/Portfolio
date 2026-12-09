@@ -20,6 +20,19 @@ router.get("/admin", verifyToken, verifyRole(["admin"]), async (req, res) => {
   }
 });
 
+// GET /admin/profil → renvoie le profil de l'admin connecté (utilisé par la page « Mon profil »)
+router.get("/admin/profil", verifyToken, verifyRole(["admin"]), async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "Utilisateur introuvable" });
+    }
+    res.status(200).json({ user });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // PATCH /admin/profil, met à jour les infos de l'admin connecté (+ avatar optionnel)
 router.patch("/admin/profil",verifyToken,verifyRole(["admin"]),upload.single("avatar"),async (req, res) => {
     try {
